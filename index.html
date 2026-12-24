@@ -34,14 +34,19 @@ nav button,#q{margin:0 6px 6px 0;vertical-align:top}
 #wall.tiny span{display:none}#wall.tiny button{margin-bottom:8px}
 #none{padding:20px;font-size:18px}
 #box{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:9;background:#2a060c}
-#v{position:absolute;top:0;left:0;width:100%;height:100%;background:#2a060c}
-#veil{position:absolute;top:0;left:0;width:100%;height:100%;background:#2a060c;opacity:0;pointer-events:none;-webkit-transition:opacity .35s;transition:opacity .35s}
-#veil.dark{opacity:1}
-#bar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 14px;text-align:center;background:#2a060c;background:rgba(42,6,12,.88)}
-#bar button{margin:4px;min-height:48px;padding:0 18px;font-size:18px}
+#stage{position:absolute;z-index:0;top:0;left:0;width:100%;height:100%;overflow:hidden}
+.lay{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;background:#2a060c;visibility:hidden}
+.lay img,.lay video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+.lay.zoom{overflow:auto;-webkit-overflow-scrolling:touch}
+.lay.zoom img{position:static;display:block;width:auto;height:auto;max-width:none;margin:0 auto}
+#bar{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:10px 12px 14px;text-align:center;background:#2a060c;background:rgba(42,6,12,.88)}
+#bar button{margin:4px;vertical-align:middle;min-height:48px;padding:0 18px;font-size:18px}
+#bar select{margin:4px;height:48px;padding:0 10px;font:inherit;font-size:18px;color:#fbeee6;background:#5b1420;border:1px solid #a4555a;border-radius:4px;vertical-align:middle}
+#bar input{margin:4px 8px;width:110px;height:48px;padding:0;vertical-align:middle;accent-color:#f3cf8e}
+select:focus{outline:4px solid #fff;outline-offset:1px}select:focus:not(:focus-visible){outline:none}
 #name{margin:0 0 6px;font-size:20px}
-#msg{position:absolute;top:16px;left:0;right:0;text-align:center;font-size:18px}#msg span{padding:8px 16px;background:#2a060c}
-@media (max-width:600px){h1{font-size:32px}nav{position:static}nav label{display:block;margin:0}#q{width:100%}#wall{margin:16px}#bar button{padding:0 11px;font-size:16px}}
+#msg{position:absolute;z-index:1;top:16px;left:0;right:0;text-align:center;font-size:18px}#msg span{padding:8px 16px;background:#2a060c}
+@media (max-width:600px){h1{font-size:32px}nav{position:static}nav label{display:block;margin:0}#q{width:100%}#wall{margin:16px}#bar button,#bar select{margin:3px;padding:0 10px;font-size:16px}#bar input{width:90px}}
 </style></head><body>
 <div id="home">
 <header><h1>움직이는 그림 갤러리</h1></header>
@@ -51,10 +56,10 @@ nav button,#q{margin:0 6px 6px 0;vertical-align:top}
 <div id="wall"></div><p id="none" class="off">찾는 그림이 없습니다. 번호나 제목을 다시 확인해 주세요.</p>
 </div>
 <div id="box" class="off">
-<video id="v" playsinline webkit-playsinline preload="auto"></video><div id="veil"></div>
+<div id="stage"><div class="lay"><img alt=""></div><div class="lay"><img alt=""></div></div>
 <div id="msg" class="off"><span>불러오는 중입니다</span></div>
 <div id="bar" class="off"><p id="name"></p>
-<button id="prev">이전</button><button id="play" class="main">멈추기</button><button id="next">다음</button><button id="mute">음악 끄기</button><button id="full">전체 화면</button><button id="close">닫기</button></div>
+<button id="prev">이전</button><button id="play" class="main">자동 멈추기</button><button id="next">다음</button><select id="sec" aria-label="넘어가는 시간"><option value="3">3초마다</option><option value="5">5초마다</option><option value="7">7초마다</option><option value="10">10초마다</option><option value="15">15초마다</option><option value="20">20초마다</option><option value="30">30초마다</option></select><select id="fx" aria-label="전환 효과"><option value="auto">효과 자동</option><option value="fade">밝기 변화</option><option value="push">밀어내기</option><option value="cover">덮기</option><option value="wipe">닦아내기</option><option value="split">나누기</option><option value="iris">원형으로 열기</option><option value="zoom">확대</option><option value="none">효과 없음</option></select><button id="mute">음악 끄기</button><input id="vol" type="range" min="0" max="100" step="5" value="70" aria-label="음악 크기"><button id="orig">원본 그림</button><button id="full">전체 화면</button><button id="close">닫기</button></div>
 </div>
 <audio id="tune" src="music.mp3" loop preload="none"></audio>
 <script>
@@ -149,8 +154,6 @@ var D=[
 ["183237", "눈거", "눈 내리는 노트르담과 센강", 1.277],
 ["183246", "눈거", "몽마르트르의 크리스마스", 1.206]];
 var C=[['','전체'],['눈','눈 풍경'],['거','거리와 마을'],['숲','숲과 물가'],['실','실내']];
-var CUT=[0,150,300,450,600,740,870]; // 영상 조각이 시작하는 시각(초)
-var LOOP=173.871;                    // 배경음악 한 곡 길이(초)
 function $(i){return document.getElementById(i)}
 function has(e,c){return (' '+e.className+' ').indexOf(' '+c+' ')>=0}
 function put(e,c,on){if(has(e,c)!==!!on)e.className=on?(e.className+' '+c):(' '+e.className+' ').replace(' '+c+' ',' ').replace(/^ | $/g,'')}
@@ -158,7 +161,7 @@ function cls(e,on){put(e,'off',!on)}
 function save(k,x){try{localStorage.setItem(k,x)}catch(e){}}
 function read(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function go(m,no){var p=m.play();if(p&&p['catch'])p['catch'](function(e){if(no&&e&&e.name==='NotAllowedError')no()})}
-var wall=$('wall'),v=$('v'),box=$('box'),tune=$('tune'),items=[],shown=[],cat='',high=220,isOpen=false,i;
+var wall=$('wall'),box=$('box'),tune=$('tune'),items=[],shown=[],cat='',high=220,isOpen=false,i;
 
 // ---------- 그림 벽
 // 요즘 브라우저는 화면에 보이는 그림을 모두 움직이고, 오래된 기기는 버벅이지 않게 멈춘 채로 시작합니다
@@ -190,58 +193,89 @@ for(i=0;i<3;i++)$('sizes').children[i].onclick=function(){size(this.getAttribute
 function calm(){$('still').innerHTML=stopped?'모두 움직이기':'모두 멈추기'}
 $('still').onclick=function(){stopped=!stopped;calm();look()};
 
-// ---------- 음악: 전체를 차례로 볼 때는 영상에 든 음악을, 그 밖에는 따로 음악을 틉니다
-var snd=false,film=true;
-function sound(){var own=isOpen&&film;v.muted=!(snd&&own);if(snd&&!own){if(tune.paused)go(tune,function(){snd=false;words()})}else tune.pause();words()}
-function words(){var t=snd?'음악 끄기':'음악 켜기';$('tuneb').innerHTML=$('mute').innerHTML=t;put($('tuneb'),'on',snd);$('play').innerHTML=want?'멈추기':'이어 보기'}
+// ---------- 음악
+var snd=false,ramp=0;
+function loud(){return Math.pow(+$('vol').value/100,1.6)}
+function slide(to,ms,end){clearInterval(ramp);var a=tune.volume,k=0,n=Math.ceil(ms/50);ramp=setInterval(function(){k++;tune.volume=Math.max(0,Math.min(1,a+(to-a)*k/n));if(k>=n){clearInterval(ramp);if(end)end()}},50)}
+function sound(){if(snd){if(tune.paused)tune.volume=0;go(tune,function(){snd=false;words()});slide(loud(),1500)}else slide(0,500,function(){tune.pause()});words()}
+function words(){$('tuneb').innerHTML=$('mute').innerHTML=snd?'음악 끄기':'음악 켜기';put($('tuneb'),'on',snd);put($('mute'),'on',snd);$('play').innerHTML=auto?'자동 멈추기':'자동 넘기기';put($('orig'),'on',orig)}
 $('tuneb').onclick=$('mute').onclick=function(){snd=!snd;save('gallery-music',snd?'on':'off');sound()};
+$('vol').oninput=$('vol').onchange=function(){clearInterval(ramp);tune.volume=loud();save('gallery-vol',$('vol').value);wake()};
 
 // ---------- 슬라이드쇼
-var part=-1,seek=0,want=false,hide=0,still=0,last=-1,order=[],pos=0,busy=0;
-function run(){go(v,function(){want=false;words();wake()})}
-function load(n,at){part=n;seek=at||0;still=0;last=-1;if(seek)v.removeAttribute('poster');else v.poster='film/'+n+'.jpg';v.src='film/'+n+'.mp4';v.load();if(want)run()}
-function now(){return CUT[part]+(seek||v.currentTime||0)}
+// 넘어갈 때는 멈춘 첫 장면끼리 바꾸고, 바뀐 뒤에 영상을 틉니다. 그래서 영상은 한 번에 하나만 재생됩니다
+var L=[$('stage').children[0],$('stage').children[1]],up=0,order=[],pos=0,auto=true,orig=false,job=0,timer=0,hide=0,moving=0,late=0,lock=null;
+var MOOD={'눈':['fade','iris','zoom'],'거':['push','cover','split'],'숲':['wipe','fade','zoom'],'실':['split','iris','zoom']};
+var CLIP='clipPath' in box.style?'clipPath':'webkitClipPath' in box.style?'webkitClipPath':'';
 function near(d){return (pos+d+order.length)%order.length}
-function name(){var k=order[pos];$('name').innerHTML=D[k][2]+' · '+(pos+1)+'/'+order.length}
-function clear(){clearTimeout(busy);busy=0;put($('veil'),'dark',false)}
-// 잠깐 어두워졌다가 고른 그림으로 넘어갑니다
-function jump(p,quick){pos=p;name();clearTimeout(busy);put($('veil'),'dark',true);busy=setTimeout(function(){
-  var t=order[pos]*10,n=0;while(t>=CUT[n+1])n++;
-  if(n===part&&v.readyState>0){seek=0;v.currentTime=t-CUT[n]+.05;if(want)run()}else load(n,t-CUT[n]);
-  busy=setTimeout(clear,8000);v.ok=true},quick?0:380)}
-function ready(){if(v.ok&&v.readyState>2&&!v.seeking&&!seek){v.ok=false;clear()}}
-v.addEventListener('seeked',ready);v.addEventListener('canplay',ready);v.addEventListener('playing',ready);
-v.addEventListener('loadedmetadata',function(){if(seek){try{v.currentTime=seek+.05}catch(e){}seek=0}});
-v.addEventListener('ended',function(){if(isOpen&&!busy)load((part+1)%(CUT.length-1),0)});
-// 이어진 그림이면 전환 효과 그대로 흐르고, 떨어진 그림이면 건너뜁니다
-setInterval(function(){if(!isOpen||busy||part<0)return;var k=order[pos],nx=order[near(1)],t=now()-k*10;if(t<-400)t+=870;
-  if(nx===(k+1)%D.length){if(t>=9.3&&t<30){pos=near(1);name()}}else if(want&&t>=8.2)jump(near(1))},100);
-// 인터넷이 잠시 끊겨도 보던 자리에서 다시 시작합니다
-setInterval(function(){if(!isOpen||!want||part<0)return;var t=v.currentTime;if(t!==last){last=t;still=0;cls($('msg'),false);return}
-  still++;cls($('msg'),still>1);if(still>=12||v.error&&still>=3)load(part,seek||t);else if(v.paused&&!v.ended)run()},1500);
+function title(){$('name').innerHTML=D[order[pos]][2]+' · '+(pos+1)+'/'+order.length}
+function file(k){return (orig?'o/':'p/')+D[k][0]+'.jpg'}
+function film(l){return l.getElementsByTagName('video')[0]}
+function drop(l){var w=film(l);if(w){w.pause();w.removeAttribute('src');w.load();l.removeChild(w)}}
+function plain(l){l.style.cssText='';put(l,'zoom',false)}
+// 그림을 불러온 뒤 다음 일을 합니다. 못 불러와도 8초 뒤에는 넘어갑니다
+function bring(l,k,then){var m=l.firstChild,f=file(k),t=0,ok=false;function done(){if(ok)return;ok=true;clearTimeout(t);m.onload=m.onerror=null;cls($('msg'),false);clearTimeout(late);then()}
+  drop(l);m.alt=D[k][2];m.onload=done;m.onerror=done;if(m.getAttribute('src')!==f)m.src=f;clearTimeout(late);
+  if(m.complete&&m.naturalWidth)return done();late=setTimeout(function(){cls($('msg'),true)},1500);t=setTimeout(done,8000)}
+function start(l,k){if(orig||!isOpen||film(l))return;var w=document.createElement('video');w.muted=true;w.loop=true;w.setAttribute('muted','');w.setAttribute('playsinline','');w.setAttribute('webkit-playsinline','');w.poster=file(k);
+  // 첫 장면이 준비될 때까지는 그림을 보여 줍니다
+  w.style.opacity=0;function see(){w.style.opacity=1}w.addEventListener('playing',see);w.addEventListener('timeupdate',see);w.src='s/'+D[k][0]+'.mp4';l.appendChild(w);go(w)}
+function settle(){clearTimeout(moving);moving=0;var a=L[up],b=L[1-up];plain(a);plain(b);a.style.visibility='visible';a.style.zIndex=1;b.style.visibility='hidden';drop(b)}
+function style(l,o){for(var k in o)l.style[k==='clip'?CLIP:k==='move'?('transform' in l.style?'transform':'webkitTransform'):k]=o[k]}
+// [새 그림 처음, 새 그림 끝, 이전 그림 처음, 이전 그림 끝]
+function effect(f,d){if(!CLIP&&(f==='wipe'||f==='split'||f==='iris'))f='fade';switch(f){
+  case 'fade':return [{opacity:0},{opacity:1}];
+  case 'push':return [{move:'translateX('+d*100+'%)'},{move:'translateX(0)'},{move:'translateX(0)'},{move:'translateX('+d*-100+'%)'}];
+  case 'cover':return [{move:'translateX('+d*100+'%)',boxShadow:'0 0 60px #000'},{move:'translateX(0)'},{opacity:1},{opacity:.4}];
+  case 'wipe':return [{clip:d>0?'inset(0 0 0 100%)':'inset(0 100% 0 0)'},{clip:'inset(0 0 0 0)'}];
+  case 'split':return [{clip:'inset(0 50% 0 50%)'},{clip:'inset(0 0% 0 0%)'}];
+  case 'iris':return [{clip:'circle(0% at 50% 50%)'},{clip:'circle(75% at 50% 50%)'}];
+  case 'zoom':return [{opacity:0,move:'scale(1.25)'},{opacity:1,move:'scale(1)'},{move:'scale(1)'},{move:'scale(.9)'}]}return null}
+function show(p,d){var me=++job,k=order[p],b=L[1-up],a=L[up];clearTimeout(timer);settle();pos=p;title();
+  bring(b,k,function(){if(me!==job||!isOpen)return;var m=MOOD[D[k][1].charAt(0)],f=$('fx').value,e=effect(f==='auto'?m[k%m.length]:f,d),w=film(a);
+    up=1-up;wait();if(!e){settle();start(b,k);ahead();return}
+    if(w)w.pause();b.style.zIndex=2;a.style.zIndex=1;style(b,e[0]);if(e[2])style(a,e[2]);b.style.visibility='visible';b.offsetWidth;
+    var t='all 1.2s ease-in-out';b.style.webkitTransition=b.style.transition=t;a.style.webkitTransition=a.style.transition=t;b.offsetWidth;style(b,e[1]);if(e[3])style(a,e[3]);
+    moving=setTimeout(function(){settle();start(b,k);ahead()},1260)})}
+var kept=new Image();function ahead(){kept.src=file(order[near(1)])}
+// 고른 시간이 지나면 다음 그림으로. 확대해 보는 중이면 30초 동안 손대지 않을 때 이어 갑니다
+function wait(){clearTimeout(timer);awake();if(!isOpen||!auto)return;if(has(L[up],'zoom')){timer=setTimeout(function(){put(L[up],'zoom',false);wait()},30000);return}
+  timer=setTimeout(function(){if(document.hidden)wait();else show(near(1),1)},+$('sec').value*1000)}
+function awake(){var n=navigator.wakeLock,on=isOpen&&auto&&!document.hidden;if(!n)return;if(!on){if(lock&&lock.release)lock.release();lock=null;return}
+  if(lock&&!lock.released)return;lock={};n.request('screen').then(function(x){lock=x;if(!(isOpen&&auto)){x.release();lock=null}},function(){lock=null})}
+var held=false;document.addEventListener('visibilitychange',function(){if(document.hidden){held=!tune.paused;if(held)tune.pause()}else{if(held&&snd)go(tune);held=false;var w=isOpen&&film(L[up]);if(w)go(w)}awake()});
+// 영상이 멈춰 버리면 다시 틉니다
+setInterval(function(){var w=isOpen&&!moving&&!document.hidden&&film(L[up]);if(w){if(w.error)drop(L[up]);else if(w.paused)go(w)}},2000);
 function open(n){if(isOpen)return;var a=[],b=[],j;for(j=0;j<D.length;j++)(shown.indexOf(j)>=0?a:b).push(j);
-  order=a.concat(b);pos=order.indexOf(n);film=!b.length||a[a.length-1]===a.length-1; // 전체를 차례로 보는 경우
-  isOpen=true;want=true;part=-1;cls(box,true);put(document.documentElement,'lock',true);put($('veil'),'dark',true);look();
-  if(read('gallery-music')!=='off')snd=true;sound();ask();jump(pos,true);wake();try{history.pushState({show:1},'')}catch(e){}}
-function shut(){if(!isOpen)return;isOpen=false;want=false;clear();cls($('msg'),false);cls($('bar'),false);clearTimeout(hide);
-  if(film&&snd)try{tune.currentTime=now()%LOOP}catch(e){}
-  v.pause();if(whole())leave();cls(box,false);put(document.documentElement,'lock',false);sound();
+  order=a.concat(b);pos=order.indexOf(n);isOpen=true;auto=true;orig=false;cls(box,true);put(document.documentElement,'lock',true);look();
+  if(!snd&&read('gallery-music')!=='off'){snd=true;sound()}words();ask();settle();title();
+  var me=++job,l=L[up];bring(l,n,function(){if(me!==job)return;start(l,n);wait();ahead()});wake();try{history.pushState({show:1},'')}catch(e){}}
+function shut(){if(!isOpen)return;isOpen=false;job++;clearTimeout(timer);clearTimeout(late);clearTimeout(hide);settle();drop(L[up]);cls($('msg'),false);cls($('bar'),false);awake();
+  if(whole())leave();cls(box,false);put(document.documentElement,'lock',false);
   setTimeout(function(){lay();var b=items[order[pos]];focus(has(b,'off')?$('show'):b)},120)}
 function close(){if(history.state&&history.state.show)history.back();else shut()}
 window.addEventListener('popstate',shut); // 리모컨의 뒤로 단추도 닫기로 씁니다
 if(history.state&&history.state.show)try{history.replaceState(null,'')}catch(e){}
-function wake(){if(!isOpen)return;cls($('bar'),true);clearTimeout(hide);if(want)hide=setTimeout(function(){cls($('bar'),false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()},5000)}
+function wake(){if(!isOpen)return;cls($('bar'),true);clearTimeout(hide);if(has(L[up],'zoom'))wait();
+  var a=document.activeElement;if(auto)hide=setTimeout(function(){cls($('bar'),false);if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()},a&&a.tagName==='SELECT'?15000:5000)}
 function whole(){var d=document;return d.fullscreenElement||d.webkitFullscreenElement||d.webkitCurrentFullScreenElement||d.msFullscreenElement}
 function leave(){var d=document,f=d.exitFullscreen||d.webkitExitFullscreen||d.webkitCancelFullScreen||d.msExitFullscreen;if(f)try{var p=f.call(d);if(p&&p['catch'])p['catch'](function(){})}catch(e){}}
 function ask(){var f=box.requestFullscreen||box.webkitRequestFullscreen||box.webkitRequestFullScreen||box.msRequestFullscreen;if(f)try{var p=f.call(box);if(p&&p['catch'])p['catch'](function(){})}catch(e){}}
 $('show').onclick=function(){if(shown.length)open(shown[0])};
-$('prev').onclick=function(){jump(near(-1))};
-$('next').onclick=function(){jump(near(1))};
-$('play').onclick=function(){want=!want;if(want)run();else v.pause();if(!film&&snd){if(want)go(tune);else tune.pause()}words();wake()};
+$('prev').onclick=function(){show(near(-1),-1)};
+$('next').onclick=function(){show(near(1),1)};
+$('play').onclick=function(){auto=!auto;put(L[up],'zoom',false);words();wait();wake()};
+$('sec').onchange=function(){save('gallery-sec',this.value);wait();wake()};
+$('fx').onchange=function(){save('gallery-fx',this.value);wake()};
+$('orig').onclick=function(){orig=!orig;words();var me=++job,k=order[pos],a=L[up],b=L[1-up];clearTimeout(timer);settle();
+  bring(b,k,function(){if(me!==job||!isOpen)return;up=1-up;settle();start(b,k);wait();ahead()})};
 $('full').onclick=function(){whole()?leave():ask()};
 $('close').onclick=close;
-v.onclick=function(){if(!has($('bar'),'off')&&want)cls($('bar'),false);else wake()};
-box.onmousemove=wake;box.ontouchstart=function(e){if(e.target!==v)wake()};
+// 원본 그림을 누르면 실제 크기로, 다시 누르면 화면에 맞게
+$('stage').onclick=function(e){var l=L[up],m=l.firstChild;if(orig&&!moving){var r=m.getBoundingClientRect(),on=!has(l,'zoom'),s=Math.min(r.width/m.naturalWidth,r.height/m.naturalHeight),
+    x=(e.clientX-r.left-(r.width-m.naturalWidth*s)/2)/s,y=(e.clientY-r.top-(r.height-m.naturalHeight*s)/2)/s;put(l,'zoom',on);if(on){l.scrollLeft=x-l.clientWidth/2;l.scrollTop=y-l.clientHeight/2}wait();cls($('bar'),!on);return}
+  if(!has($('bar'),'off')&&auto)cls($('bar'),false);else wake()};
+box.onmousemove=wake;box.ontouchstart=function(e){if($('bar').contains(e.target))wake()};
 
 // ---------- 리모컨 방향키: 가장 가까운 단추로 옮겨 갑니다
 function focus(b){b.focus();if(isOpen)return;var r=b.getBoundingClientRect(),n=$('nav').contains(b)?0:Math.max(0,$('nav').getBoundingClientRect().bottom);
@@ -249,14 +283,16 @@ function focus(b){b.focus();if(isOpen)return;var r=b.getBoundingClientRect(),n=$
 document.onkeydown=function(e){var k=e.keyCode,a=document.activeElement,zone=isOpen?$('bar'):$('home');
   if(isOpen){if(k===27){close();return}if(has($('bar'),'off')){wake();$('play').focus();e.preventDefault();return}wake()}
   if(k<37||k>40||e.altKey||e.ctrlKey||e.metaKey)return;
-  if(a===$('q')&&(k===37||k===39))return;
+  if((a===$('q')||a===$('vol'))&&(k===37||k===39)||a&&a.tagName==='SELECT'&&(k===38||k===40))return;
   if(!a||!zone.contains(a)||a===zone){focus(isOpen?$('play'):$('show'));e.preventDefault();return}
-  var s=a.getBoundingClientRect(),x=(s.left+s.right)/2,y=(s.top+s.bottom)/2,L=zone.querySelectorAll('button,input'),best=null,min=1e9;
-  for(var n=0;n<L.length;n++){var r=L[n].getBoundingClientRect();if(L[n]===a||!r.width)continue;var dx=(r.left+r.right)/2-x,dy=(r.top+r.bottom)/2-y,m,c;
+  if(a===$('vol')){focus(k===38?$('mute'):$('orig'));e.preventDefault();return} // 음악 크기에서는 위·아래로 빠져나갑니다
+  var s=a.getBoundingClientRect(),x=(s.left+s.right)/2,y=(s.top+s.bottom)/2,F=zone.querySelectorAll('button,input,select'),best=null,min=1e9;
+  for(var n=0;n<F.length;n++){var r=F[n].getBoundingClientRect();if(F[n]===a||!r.width)continue;var dx=(r.left+r.right)/2-x,dy=(r.top+r.bottom)/2-y,m,c;
     if(k===37||k===39){m=k===37?-dx:dx;c=Math.abs(dy);if(m<=2||c>(s.height+r.height)/2-4)continue}
     else{m=k===38?s.top-r.bottom:r.top-s.bottom;c=r.left>x?r.left-x:r.right<x?x-r.right:0;if(m<-4)continue;m=m*3+Math.abs(dx)*.1}
-    if(k===38&&wall.contains(a)&&!wall.contains(L[n]))m+=1e5; // 위로 갈 때는 윗줄 그림이 먼저
-    if(m+c<min){min=m+c;best=L[n]}}
+    if(k===38&&wall.contains(a)&&!wall.contains(F[n]))m+=1e5; // 위로 갈 때는 윗줄 그림이 먼저
+    if(m+c<min){min=m+c;best=F[n]}}
   if(best){focus(best);e.preventDefault()}};
+['sec','fx','vol'].forEach(function(k){var x=read('gallery-'+k);$(k).value=x||{sec:'10',fx:'auto',vol:'70'}[k];if(!$(k).value)$(k).selectedIndex=0});
 calm();words();filter();size(+read('gallery-size')||220);$('show').focus();
 </script></body></html>
