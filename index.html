@@ -63,7 +63,7 @@ select:focus{outline:4px solid #fff;outline-offset:1px}select:focus:not(:focus-v
 <div id="bar" class="off"><p id="name"></p>
 <button id="prev">이전</button><button id="play" class="main">자동 멈추기</button><button id="next">다음</button><select id="sec" aria-label="넘어가는 시간"><option value="3">3초마다</option><option value="5">5초마다</option><option value="7">7초마다</option><option value="10">10초마다</option><option value="15">15초마다</option><option value="20">20초마다</option><option value="30">30초마다</option></select><select id="fx" aria-label="전환 효과"><option value="auto">효과 자동</option><option value="fade">밝기 변화</option><option value="push">밀어내기</option><option value="cover">덮기</option><option value="wipe">닦아내기</option><option value="split">나누기</option><option value="iris">원형으로 열기</option><option value="zoom">확대</option><option value="none">효과 없음</option></select><button id="mute">음악 끄기</button><select id="song" aria-label="음악 고르기"><option value="0">잔잔한 피아노</option><option value="1">크리스마스 피아노</option><option value="2">크리스마스 오르골</option></select><input id="vol" type="range" min="0" max="100" step="5" value="100" aria-label="음악 크기"><button id="orig">원본 그림</button><button id="full">전체 화면</button><button id="close">닫기</button></div>
 </div>
-<audio id="tune" loop preload="auto"></audio>
+<audio id="tune" loop preload="metadata"></audio>
 <script>
 // 빔프로젝터·TV의 오래된 브라우저에서도 열리도록 옛 문법(ES5)만 씁니다
 // [번호, 분류, 제목, 가로÷세로]
@@ -286,7 +286,16 @@ function drop(l){halt(l);cls(l.children[1],false)}
 function plain(l){l.style.cssText='';put(l,'zoom',false)}
 var solo=false,poll=0;
 function reel(l,k){var w=document.createElement('video');w.muted=true;w.loop=true;w.preload='auto';w.setAttribute('muted','');w.setAttribute('playsinline','');w.setAttribute('webkit-playsinline','');
-  w.src='s/'+D[k][0]+'.mp4?m=3';put(l,'raw',raw);l.appendChild(w);w.load();return w}
+  var g=bag[k];w.src=g&&g.u||'s/'+D[k][0]+'.mp4?m=3';
+  if(g&&g.u)w.onerror=function(){noBag=true;w.onerror=null;w.src='s/'+D[k][0]+'.mp4?m=3';w.load();go(w)}; // 받아 둔 영상을 못 트는 기기
+  put(l,'raw',raw);l.appendChild(w);w.load();return w}
+// 영상을 하나씩만 트는 기기에서는 다음 영상을 파일째 미리 받아 두어 바로 시작하게 합니다
+var bag={},urls=window.URL||window.webkitURL,noBag=!urls||!urls.createObjectURL||!window.Blob;
+function stock(k,then){if(noBag||bag[k])return;var g=bag[k]={u:'',busy:true},x=g.x=new XMLHttpRequest();
+  x.open('GET','s/'+D[k][0]+'.mp4?m=3',true);x.responseType='blob';
+  x.onload=function(){g.busy=false;if(bag[k]===g&&x.status===200&&x.response&&x.response.size)g.u=urls.createObjectURL(x.response);if(then)then()};
+  x.onerror=function(){g.busy=false;if(then)then()};x.send()}
+function empty(keep){for(var k in bag)if(keep.indexOf(+k)<0){var g=bag[k];delete bag[k];if(g.busy)g.x.abort();if(g.u)urls.revokeObjectURL(g.u)}}
 // 영상을 화면에 바로 띄우면 시작할 때 깜박이는 기기가 있어, 장면을 하나씩 그려 넣습니다.
 // 새 장면이 나올 때까지 앞 장면이 그대로 남으므로 빈 화면이 보이지 않습니다
 var raw=false,dark=0,tiny=document.createElement('canvas');tiny.width=tiny.height=8;
@@ -298,12 +307,14 @@ function plainly(){raw=true;for(var n=0;n<2;n++){put(L[n],'raw',true);cls(L[n].c
 setInterval(function(){if(isOpen){paint(L[0]);paint(L[1])}},60);
 // 층에 그림과 영상을 미리 준비합니다
 function prep(l,k){if(l.k===k&&l.o===orig)return;drop(l);plain(l);l.style.visibility='hidden';l.k=k;l.o=orig;var m=l.firstChild,f=file(k);m.alt=D[k][2];m.bad=false;m.onerror=function(){m.bad=true};if(m.getAttribute('src')!==f)m.src=f;if(!orig&&!solo)reel(l,k)}
-// 준비가 끝나면 다음 일을 합니다. 영상이 늦으면 limit 뒤에 정지 그림으로라도 넘어갑니다
-function run(l,limit,then){var m=l.firstChild,w=film(l),n=0;clearInterval(poll);if(w)go(w);
+// 새 영상이 실제로 움직이기 시작하면 다음 일을 합니다. 그때까지는 앞 그림이 계속 움직입니다.
+// limit 까지 안 움직이면 정지 그림으로라도 넘어갑니다
+function run(l,limit,then,hand){var m=l.firstChild,w=film(l),n=0,o=film(L[up]);clearInterval(poll);if(w)go(w);if(o===w||o&&(o.paused||!o.seen))o=null;
   function check(){n+=40;var pic=m.bad||m.complete&&m.naturalWidth,mov=!w||w.error||w.seen&&w.currentTime>0;
-    if(n===1520&&!pic)cls($('msg'),true);
-    if(!(pic&&mov)&&n<(pic?limit:8000))return;clearInterval(poll);cls($('msg'),false);
-    if(w&&!mov&&w.readyState>2||w&&w.error&&w.error.code===3)solo=true;then()}
+    if(n===1520&&(!pic||hand&&!mov))cls($('msg'),true);
+    // 앞 영상이 도는 동안 5초가 지나도 다 받은 영상이 꼼짝하지 않으면, 하나씩만 트는 기기입니다
+    var one=w&&!mov&&o&&n>=5000&&w.readyState>2||w&&w.error&&w.error.code===3;if(one)solo=true;
+    if(!(pic&&mov)&&!one&&n<(pic?limit:8000))return;clearInterval(poll);cls($('msg'),false);then()}
   poll=setInterval(check,40)}
 
 function settle(){clearTimeout(moving);moving=0;var a=L[up],b=L[1-up];plain(a);plain(b);a.style.visibility='visible';a.style.zIndex=1;b.style.visibility='hidden';drop(b);b.k=-1}
@@ -319,29 +330,38 @@ function effect(f,d){if(!CLIP&&(f==='wipe'||f==='split'||f==='iris'))f='fade';sw
   case 'zoom':return [{opacity:0,move:'scale(1.25)'},{opacity:1,move:'scale(1)'},{move:'scale(1)'},{move:'scale(.9)'}]}return null}
 function show(p,d,limit){var me=++job,k=order[p],b,a;clearTimeout(timer);if(moving)settle();b=L[1-up];a=L[up];
   prep(b,k);b.style.zIndex=0;b.style.visibility='visible';a.style.zIndex=1; // 뒤에 깔아 두고 먼저 틉니다
-  pos=p;title();run(b,limit||1500,function(){if(me!==job||!isOpen)return;var m=MOOD[D[k][1].charAt(0)],f=$('fx').value,e=effect(f==='auto'?m[k%m.length]:f,d);
-    up=1-up;wait();if(solo)alone(a,b,k);
+  pos=p;if(!limit)title();
+  function live(){return me===job&&isOpen}
+  run(b,limit||6000,function(){if(!live())return;if(!solo||orig){turnTo();return}
+    // 하나씩만 트는 기기: 앞 그림은 마지막 장면으로 두고, 새 영상이 움직이면 넘어갑니다
+    halt(a);halt(b);reel(b,k);run(b,5000,function(){if(live())turnTo()},!limit)},!limit);
+  function turnTo(){var m=MOOD[D[k][1].charAt(0)],f=$('fx').value,e=effect(f==='auto'?m[k%m.length]:f,d);
+    up=1-up;title();wait();
     if(!e){settle();ahead();return}
     style(b,e[0]);b.style.zIndex=2;if(e[2])style(a,e[2]);b.offsetWidth;
     var t='all 1.2s ease-in-out';b.style.webkitTransition=b.style.transition=t;a.style.webkitTransition=a.style.transition=t;b.offsetWidth;style(b,e[1]);if(e[3])style(a,e[3]);
-    moving=setTimeout(function(){settle();ahead()},1260)})}
+    moving=setTimeout(function(){settle();ahead()},1260)}}
 // 앞 영상을 멈춰 자리를 비우고, 넘어가는 동안 새 영상을 틉니다
 function alone(a,b,k){halt(a);if(orig)return;halt(b);go(reel(b,k))}
-function ahead(){if(isOpen)prep(L[1-up],order[near(1)])}
+function ahead(){if(!isOpen)return;var n=order[near(1)],t=order[near(2)];prep(L[1-up],n);
+  if(solo&&!orig){empty([order[pos],n,t]);if(bag[n])stock(t);else stock(n,function(){if(isOpen&&order[near(1)]===n)stock(t)})}else empty([order[pos]])}
 // 고른 시간이 지나면 다음 그림으로. 확대해 보는 중이면 30초 동안 손대지 않을 때 이어 갑니다
 function wait(){clearTimeout(timer);awake();if(!isOpen||!auto)return;if(has(L[up],'zoom')){timer=setTimeout(function(){put(L[up],'zoom',false);wait()},30000);return}
-  timer=setTimeout(function(){if(document.hidden)wait();else show(near(1),1,6000)},+$('sec').value*1000)}
+  var late=0;function next(){if(document.hidden){wait();return}var g=bag[order[near(1)]];
+    if(solo&&!orig&&g&&g.busy&&late++<40){timer=setTimeout(next,500);return} // 다음 영상을 다 받을 때까지 지금 그림을 이어 갑니다
+    show(near(1),1,15000)}
+  timer=setTimeout(next,+$('sec').value*1000)}
 function awake(){var n=navigator.wakeLock,on=isOpen&&auto&&!document.hidden;if(!n)return;if(!on){if(lock&&lock.release)lock.release();lock=null;return}
   if(lock&&!lock.released)return;lock={};n.request('screen').then(function(x){lock=x;if(!(isOpen&&auto)){x.release();lock=null}},function(){lock=null})}
 var held=false;document.addEventListener('visibilitychange',function(){if(document.hidden){held=snd;tune.pause();if(plan===2)gain.gain.value=0}else{if(held&&snd){if(plan===2)gain.gain.value=loud();else go(tune)}held=false;var w=isOpen&&film(L[up]);if(w)go(w)}awake()});
 // 영상이 멈춰 버리면 다시 틉니다
-var froze=-1;setInterval(function(){var l=L[up],w=isOpen&&!moving&&!document.hidden&&film(l);if(!w)return;if(w.paused)go(w);
-  if(w.error||w.currentTime===froze&&w.readyState>1){froze=-1;if((w.tries||0)<2){var t=(w.tries||0)+1;halt(l);w=reel(l,l.k);w.tries=t;go(w)}}else froze=w.currentTime},3000);
+var froze=-1,stuck=0;setInterval(function(){var l=L[up],w=isOpen&&!moving&&!document.hidden&&film(l);if(!w)return;if(w.paused)go(w);
+  if(w.currentTime!==froze)stuck=0;if(w.error||w.currentTime===froze&&w.readyState>1&&++stuck>=(w.currentTime?1:3)){froze=-1;stuck=0;if((w.tries||0)<2){var t=(w.tries||0)+1;halt(l);w=reel(l,l.k);w.tries=t;go(w)}}else froze=w.currentTime},3000);
 function open(n){if(isOpen)return;var a=[],b=[],j;for(j=0;j<D.length;j++)(shown.indexOf(j)>=0?a:b).push(j);
   order=a.concat(b);pos=order.indexOf(n);isOpen=true;auto=true;orig=false;cls(box,true);put(document.documentElement,'lock',true);look();
   if(!snd&&!asked){snd=true;sound()}words();ask();settle();title();
   var me=++job,l=L[up];l.k=-1;prep(l,n);l.style.visibility='visible';run(l,1500,function(){if(me!==job||!isOpen)return;if(solo&&!film(l))go(reel(l,n));wait();ahead()});wake();try{history.pushState({show:1},'')}catch(e){}}
-function shut(){if(!isOpen)return;isOpen=false;job++;clearTimeout(timer);clearInterval(poll);clearTimeout(hide);settle();drop(L[up]);L[up].k=-1;cls($('msg'),false);cls($('bar'),false);awake();
+function shut(){if(!isOpen)return;isOpen=false;job++;clearTimeout(timer);clearInterval(poll);clearTimeout(hide);settle();drop(L[up]);L[up].k=-1;cls($('msg'),false);cls($('bar'),false);awake();empty([]);
   if(whole())leave();cls(box,false);put(document.documentElement,'lock',false);
   setTimeout(function(){lay();var b=items[order[pos]];focus(has(b,'off')?$('show'):b)},120)}
 function close(){if(history.state&&history.state.show)history.back();else shut()}
@@ -386,4 +406,6 @@ document.onkeydown=function(e){var k=e.keyCode,a=document.activeElement,zone=isO
   if(best){focus(best);e.preventDefault()}};
 ['sec','fx','vol'].forEach(function(k){var x=read('gallery-'+(k==='vol'?'volume':k));$(k).value=x||{sec:'10',fx:'auto',vol:'100'}[k];if(!$(k).value)$(k).selectedIndex=0});
 calm();words();filter();size(+read('gallery-size')||220);$('show').focus();
+// 슬라이드쇼의 첫 그림도 바로 움직이도록 미리 받아 둡니다
+setTimeout(function(){if(!isOpen&&shown.length)stock(shown[0])},2500);
 </script></body></html>
