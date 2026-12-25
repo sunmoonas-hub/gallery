@@ -153,7 +153,52 @@ var D=[
 ["182350", "눈거", "눈 내리는 에펠탑과 앵발리드", 0.75],
 ["182427", "거", "카페 오 봉 비방", 0.772],
 ["183237", "눈거", "눈 내리는 노트르담과 센강", 1.277],
-["183246", "눈거", "몽마르트르의 크리스마스", 1.206]];
+["183246", "눈거", "몽마르트르의 크리스마스", 1.206],
+["190001", "거", "극장 앞 가을 광장", 1.341],
+["190002", "눈거", "눈 내리는 장티이역", 0.747],
+["190003", "거", "노트르담이 보이는 거리", 0.75],
+["190004", "숲", "정원사와 강아지", 1.336],
+["190005", "숲", "꽃 아치가 있는 농원", 1.341],
+["175626", "숲", "자전거를 끄는 두 사람", 1.259],
+["175644", "숲", "아치 앞의 집마차", 1.279],
+["175656", "실", "난롯가의 가족", 0.797],
+["175710", "거", "다리가 보이는 강변", 0.787],
+["175723", "거", "대장간 앞의 말", 0.841],
+["175740", "거", "교통순경이 있는 광장", 0.796],
+["175748", "거", "비 오는 거리", 1.008],
+["175802", "눈거", "눈 내리는 밤거리의 마차", 1.017],
+["175811", "눈거", "눈 내리는 밤의 붉은 카페", 1.211],
+["175822", "거", "검은 자동차와 밤거리의 연인", 1.005],
+["175849", "거", "빨래 너는 여인과 빵집", 0.796],
+["175856", "거", "오 봉 뵈르 가게 앞", 1.004],
+["175907", "거", "상점 거리와 수레 끄는 말", 1.268],
+["175924", "거", "종탑이 보이는 지붕들", 0.797],
+["175932", "거", "광고탑이 있는 밤거리", 1.259],
+["175939", "숲", "큰 나무 사이 오솔길", 1.017],
+["175953", "눈숲", "눈 내리는 숲길의 산책", 0.762],
+["175959", "눈거", "눈 덮인 지붕과 밤거리", 0.762],
+["180014", "거", "에펠탑이 보이는 깃발 거리", 0.796],
+["180019", "거", "과일 가게 앞 짐마차", 0.798],
+["180027", "거", "센강의 배와 강변길", 0.799],
+["180038", "거", "언덕길의 손수레와 자동차", 0.97],
+["180049", "거", "노트르담 아래 흰 말 마차", 0.797],
+["180107", "거", "해 질 녘 에펠탑과 카페", 1.412],
+["180118", "거", "빵집과 부용 쿠브 간판", 1.282],
+["180132", "거", "달밤의 항구 마을", 1.002],
+["180139", "눈거", "눈 덮인 언덕의 기차", 1.003],
+["180147", "거", "노을 속 붉은 풍차", 1.001],
+["180157", "거", "카페 조르주 생크", 1.33],
+["180238", "눈거", "사크레쾨르 아래 눈 내리는 계단", 0.828],
+["180300", "눈거", "눈 내리는 광장과 기념탑", 1.315],
+["180316", "숲", "이정표가 있는 숲길의 마차", 0.998],
+["180326", "숲", "꽃나무 아래 양산 쓴 여인", 1.014],
+["180335", "숲", "꽃 아치가 있는 텃밭", 0.769],
+["180357", "숲", "가을 공원의 당나귀 타기", 1.245],
+["180416", "거", "노란 배달차가 있는 밤거리", 1.267],
+["180437", "거", "네온사인이 빛나는 밤거리", 0.75],
+["180451", "거", "교통순경과 갈르리 라파예트 배달차", 1.308],
+["180506", "거", "오텔 뒤 노르와 검은 자동차", 0.769],
+["180513", "거", "몽파르나스의 밤", 1.005]];
 var C=[['','전체'],['눈','눈 풍경'],['거','거리와 마을'],['숲','숲과 물가'],['실','실내']];
 function $(i){return document.getElementById(i)}
 function has(e,c){return (' '+e.className+' ').indexOf(' '+c+' ')>=0}
@@ -183,7 +228,7 @@ function lay(){if(isOpen)return;var W=wall.clientWidth,g=high===110?8:14,H=high*
 // 보이는 그림만 불러오고 움직입니다
 function look(){var T=window.innerHeight,n,k=0;for(n=0;n<items.length;n++){var b=items[n],f=b.firstChild,r=b.getBoundingClientRect(),see=!has(b,'off')&&!isOpen&&r.bottom>-120&&r.top<T+120,m=f.children[0],w=f.children[1];
   if(!has(b,'off')&&r.bottom>-900&&r.top<T+900&&!m.src)m.src=m.getAttribute('data-s');
-  if(see&&!stopped&&k<most){k++;if(!w){w=document.createElement('video');w.muted=true;w.loop=true;w.setAttribute('muted','');w.setAttribute('playsinline','');w.src='v/'+D[n][0]+'.mp4?m=2';f.appendChild(w)}if(w.paused)go(w)}
+  if(see&&!stopped&&k<most){k++;if(!w){w=document.createElement('video');w.muted=true;w.loop=true;w.setAttribute('muted','');w.setAttribute('playsinline','');w.src='v/'+D[n][0]+'.mp4?m=3';f.appendChild(w)}if(w.paused)go(w)}
   else if(w){w.pause();if(!see){w.removeAttribute('src');w.load();f.removeChild(w)}}}}
 var tick=0;function soon(){if(!tick)tick=setTimeout(function(){tick=0;look()},150)}
 window.addEventListener('scroll',soon);
@@ -222,7 +267,7 @@ var MOOD={'눈':['fade','iris','zoom'],'거':['push','cover','split'],'숲':['wi
 var CLIP='clipPath' in box.style?'clipPath':'webkitClipPath' in box.style?'webkitClipPath':'';
 function near(d){return (pos+d+order.length)%order.length}
 function title(){$('name').innerHTML=D[order[pos]][2]+' · '+(pos+1)+'/'+order.length}
-function file(k){return (orig?'o/'+D[k][0]+'.jpg':'p/'+D[k][0]+'.jpg?m=2')}
+function file(k){return (orig?'o/'+D[k][0]+'.jpg':'p/'+D[k][0]+'.jpg?m=3')}
 function film(l){return l.getElementsByTagName('video')[0]}
 // halt: 영상만 멈추고 마지막 장면은 남깁니다. drop: 장면까지 지웁니다
 function halt(l){var w=film(l);if(w){w.pause();w.removeAttribute('src');w.load();l.removeChild(w)}}
@@ -230,7 +275,7 @@ function drop(l){halt(l);cls(l.children[1],false)}
 function plain(l){l.style.cssText='';put(l,'zoom',false)}
 var solo=false,poll=0;
 function reel(l,k){var w=document.createElement('video');w.muted=true;w.loop=true;w.preload='auto';w.setAttribute('muted','');w.setAttribute('playsinline','');w.setAttribute('webkit-playsinline','');
-  w.src='s/'+D[k][0]+'.mp4?m=2';put(l,'raw',raw);l.appendChild(w);w.load();return w}
+  w.src='s/'+D[k][0]+'.mp4?m=3';put(l,'raw',raw);l.appendChild(w);w.load();return w}
 // 영상을 화면에 바로 띄우면 시작할 때 깜박이는 기기가 있어, 장면을 하나씩 그려 넣습니다.
 // 새 장면이 나올 때까지 앞 장면이 그대로 남으므로 빈 화면이 보이지 않습니다
 var raw=false,dark=0,tiny=document.createElement('canvas');tiny.width=tiny.height=8;
